@@ -53,6 +53,12 @@ class Settings(BaseSettings):
     mt5_server: Optional[str] = None
     mt5_path: Optional[str] = None
 
+    # Binance Live Execution (Real Trading)
+    binance_live_api_key: Optional[str] = None
+    binance_live_api_secret: Optional[str] = None
+    binance_live_testnet: bool = True
+    binance_live_symbols: str = "BTCUSDT,ETHUSDT,BNBUSDT"
+
     # AI/LLM
     ollama_enabled: bool = False
     ollama_base_url: str = "http://localhost:11434"

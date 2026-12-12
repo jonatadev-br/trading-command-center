@@ -123,6 +123,18 @@ agents:
     priority: 7
     interval_seconds: 10
     order_types: ["market", "limit", "stop", "stop_limit"]
+  live_execution:
+    enabled: false  # Disabled by default - requires Binance API keys
+    priority: 7
+    interval_seconds: 5
+    binance_api_key: ""
+    binance_api_secret: ""
+    testnet: true
+    symbols: ["BTCUSDT", "ETHUSDT", "BNBUSDT"]
+    default_order_type: "market"
+    max_position_size_pct: 10.0
+    max_open_orders: 10
+    auto_cancel_on_reject: true
   auditor:
     enabled: true
     priority: 8

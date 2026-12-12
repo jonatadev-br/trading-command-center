@@ -22,6 +22,8 @@ from app.agents.specialized import (
     register_all_agents,
 )
 
+from app.agents.live_execution import LiveExecutionAgent
+
 __all__ = [
     "BaseAgent",
     "AgentManager",
@@ -38,5 +40,6 @@ __all__ = [
     "TradeExecutionSimulatorAgent",
     "AuditorAgent",
     "PerformanceAnalystAgent",
+    "LiveExecutionAgent",
     "register_all_agents",
 ]

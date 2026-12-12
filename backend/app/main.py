@@ -185,6 +185,16 @@ async def register_agents():
                 "is_system_agent": True,
                 "run_interval_seconds": 3600,
             },
+            {
+                "agent_id": "AGENT_08_LIVE",
+                "name": "Live Trade Execution (Binance)",
+                "description": "Receives approved signals and executes REAL orders on Binance Spot",
+                "agent_type": "live_execution",
+                "role": "Live order execution and position management",
+                "priority": 7,
+                "is_system_agent": False,  # Not enabled by default - requires API keys
+                "run_interval_seconds": 5,
+            },
         ]
 
         db_agents = {}

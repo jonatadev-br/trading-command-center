@@ -6,6 +6,7 @@ from decimal import Decimal
 from typing import Any, Dict, List, Optional
 
 from app.agents.base import BaseAgent, AgentCapability, AgentManager, AgentMessage
+from app.agents.live_execution import LiveExecutionAgent
 from app.models import (
     Agent,
     Signal,
@@ -1609,7 +1610,7 @@ class PerformanceAnalystAgent(BaseAgent):
 
 # Register all agents with the manager
 def register_all_agents(manager: AgentManager, db_agents: Dict[str, Agent] = None):
-    """Register all 10 agents with the manager."""
+    """Register all agents with the manager (10 core + 1 live execution)."""
     agents = [
         MasterSupervisorAgent,
         TrendAnalystAgent,
@@ -1621,6 +1622,7 @@ def register_all_agents(manager: AgentManager, db_agents: Dict[str, Agent] = Non
         TradeExecutionSimulatorAgent,
         AuditorAgent,
         PerformanceAnalystAgent,
+        LiveExecutionAgent,  # AGENT_08_LIVE - Binance live execution
     ]
 
     for agent_class in agents:
