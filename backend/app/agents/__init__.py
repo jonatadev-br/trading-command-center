@@ -1,0 +1,42 @@
+"""Agents package exports."""
+
+from app.agents.base import (
+    BaseAgent,
+    AgentManager,
+    AgentMessage,
+    AgentCapability,
+    agent_manager,
+)
+
+from app.agents.specialized import (
+    MasterSupervisorAgent,
+    TrendAnalystAgent,
+    MomentumAnalystAgent,
+    MeanReversionStrategistAgent,
+    BreakoutStrategistAgent,
+    VolatilityVolumeAnalystAgent,
+    RiskManagerAgent,
+    TradeExecutionSimulatorAgent,
+    AuditorAgent,
+    PerformanceAnalystAgent,
+    register_all_agents,
+)
+
+__all__ = [
+    "BaseAgent",
+    "AgentManager",
+    "AgentMessage",
+    "AgentCapability",
+    "agent_manager",
+    "MasterSupervisorAgent",
+    "TrendAnalystAgent",
+    "MomentumAnalystAgent",
+    "MeanReversionStrategistAgent",
+    "BreakoutStrategistAgent",
+    "VolatilityVolumeAnalystAgent",
+    "RiskManagerAgent",
+    "TradeExecutionSimulatorAgent",
+    "AuditorAgent",
+    "PerformanceAnalystAgent",
+    "register_all_agents",
+]

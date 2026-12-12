@@ -1,0 +1,195 @@
+# Trading Command Center Configuration
+
+app:
+  name: "Trading Command Center"
+  version: "1.0.0"
+  environment: "development"
+  debug: true
+  api_prefix: "/api/v1"
+
+server:
+  host: "0.0.0.0"
+  port: 8000
+  ws_port: 8001
+  workers: 1
+  timeout: 30
+
+database:
+  url: "sqlite+aiosqlite:///./data/trading.db"
+  echo: false
+  pool_size: 5
+  max_overflow: 10
+
+data_sources:
+  yahoo_finance:
+    enabled: true
+    timeout: 30
+    rate_limit: 2000  # requests per hour
+  stooq:
+    enabled: true
+    timeout: 30
+    rate_limit: 1000
+  binance:
+    enabled: true
+    testnet: true
+    timeout: 30
+    rate_limit: 1200
+  alpha_vantage:
+    enabled: false
+    timeout: 30
+    rate_limit: 25  # per day
+  twelve_data:
+    enabled: false
+    timeout: 30
+    rate_limit: 800  # per day
+  csv_import:
+    enabled: true
+    chunk_size: 10000
+
+markets:
+  forex:
+    enabled: true
+    default_spread_pips: 1.0
+    default_commission_per_lot: 5.0
+    trading_sessions:
+      - "Sydney"
+      - "Tokyo"
+      - "London"
+      - "New York"
+  metals:
+    enabled: true
+    symbols: ["XAUUSD", "XAGUSD"]
+    default_spread_pips: 3.0
+  indices:
+    enabled: true
+    symbols: ["US30", "US500", "USTEC", "DE40", "UK100", "JP225"]
+    default_spread_pips: 2.0
+  stocks:
+    enabled: true
+    exchanges: ["NASDAQ", "NYSE", "B3"]
+    default_commission_per_share: 0.005
+  crypto:
+    enabled: true
+    exchanges: ["BINANCE", "COINBASE", "KRAKEN"]
+    default_spread_bps: 10
+    default_commission_bps: 10
+  futures:
+    enabled: true
+    exchanges: ["CME", "CBOT", "NYMEX", "EUREX"]
+    default_commission_per_contract: 2.5
+
+agents:
+  master_supervisor:
+    enabled: true
+    priority: 1
+    interval_seconds: 60
+  trend_analyst:
+    enabled: true
+    priority: 2
+    interval_seconds: 300
+    timeframes: ["1h", "4h", "1d"]
+  momentum_analyst:
+    enabled: true
+    priority: 3
+    interval_seconds: 300
+    indicators: ["RSI", "MACD", "STOCH"]
+  mean_reversion_strategist:
+    enabled: true
+    priority: 4
+    interval_seconds: 300
+    lookback_period: 20
+  breakout_strategist:
+    enabled: true
+    priority: 5
+    interval_seconds: 300
+    volume_threshold: 1.5
+  volatility_volume_analyst:
+    enabled: true
+    priority: 6
+    interval_seconds: 300
+    atr_period: 14
+  risk_manager:
+    enabled: true
+    priority: 1  # Highest priority - can veto
+    interval_seconds: 60
+    max_daily_loss_pct: 2.0
+    max_drawdown_pct: 10.0
+    max_risk_per_trade_pct: 1.0
+    max_portfolio_exposure_pct: 80.0
+    max_leverage: 10.0
+    max_consecutive_losses: 5
+  trade_execution_simulator:
+    enabled: true
+    priority: 7
+    interval_seconds: 10
+    order_types: ["market", "limit", "stop", "stop_limit"]
+  auditor:
+    enabled: true
+    priority: 8
+    interval_seconds: 10
+    log_level: "INFO"
+  performance_analyst:
+    enabled: true
+    priority: 9
+    interval_seconds: 3600
+    metrics: ["sharpe", "sortino", "calmar", "profit_factor", "win_rate", "expectancy"]
+
+risk:
+  kill_switch_enabled: true
+  position_sizing_method: "fixed_fractional"  # fixed_fractional, kelly, volatility
+  correlation_threshold: 0.7
+  max_correlated_positions: 3
+  margin_call_level: 50.0  # percent
+  stop_out_level: 20.0  # percent
+
+backtesting:
+  default_start_date: "2020-01-01"
+  default_end_date: "2024-01-01"
+  default_timeframe: "1h"
+  walk_forward_window: 252  # trading days
+  walk_forward_step: 63
+  monte_carlo_runs: 200
+  transaction_costs:
+    spread: true
+    commission: true
+    slippage: true
+    financing: true
+  data_split:
+    train: 0.6
+    validation: 0.2
+    test: 0.2
+
+paper_trading:
+  enabled: true
+  initial_balance: 100000.0
+  base_currency: "USD"
+  max_positions: 20
+  auto_close_on_risk: true
+  simulate_latency_ms: 50
+  simulate_slippage: true
+
+logging:
+  level: "INFO"
+  format: "json"
+  file: "logs/trading.log"
+  max_size_mb: 100
+  backup_count: 10
+  audit_log_enabled: true
+  audit_log_file: "logs/audit.log"
+
+websocket:
+  heartbeat_interval: 30
+  max_message_size: 1048576
+  compression: true
+
+cache:
+  enabled: true
+  ttl_seconds: 300
+  max_size_mb: 500
+
+security:
+  jwt_algorithm: "HS256"
+  jwt_expiration_minutes: 1440  # 24 hours
+  password_min_length: 12
+  bcrypt_rounds: 12
+  api_rate_limit: 100  # requests per minute

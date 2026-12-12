@@ -1,0 +1,103 @@
+version: '3.8'
+
+services:
+  # Backend API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: tcc-backend
+    environment:
+      - APP_NAME=Trading Command Center
+      - APP_VERSION=1.0.0
+      - ENVIRONMENT=production
+      - DEBUG=false
+      - SECRET_KEY=${SECRET_KEY:-change-this-in-production}
+      - DATABASE_URL=sqlite+aiosqlite:///./data/trading.db
+      - DATABASE_ECHO=false
+      - HOST=0.0.0.0
+      - PORT=8000
+      - WS_PORT=8001
+      - YAHOO_FINANCE_ENABLED=true
+      - STOOQ_ENABLED=true
+      - BINANCE_ENABLED=true
+      - BINANCE_TESTNET=true
+      - PAPER_TRADING_ENABLED=true
+      - INITIAL_BALANCE=100000
+      - BASE_CURRENCY=USD
+      - LOG_LEVEL=INFO
+      - LOG_FORMAT=json
+      - CORS_ORIGINS=["http://localhost","http://localhost:80","https://your-domain.com"]
+    volumes:
+      - backend-data:/app/data
+      - backend-logs:/app/logs
+    ports:
+      - "8000:8000"
+      - "8001:8001"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - tcc-network
+
+  # Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: tcc-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - tcc-network
+
+  # Optional: Redis for caching (uncomment if needed)
+  # redis:
+  #   image: redis:7-alpine
+  #   container_name: tcc-redis
+  #   ports:
+  #     - "6379:6379"
+  #   volumes:
+  #     - redis-data:/data
+  #   restart: unless-stopped
+  #   networks:
+  #     - tcc-network
+
+  # Optional: PostgreSQL (uncomment if needed instead of SQLite)
+  # postgres:
+  #   image: postgres:15-alpine
+  #   container_name: tcc-postgres
+  #   environment:
+  #     - POSTGRES_DB=trading
+  #     - POSTGRES_USER=trading
+  #     - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-change-this}
+  #   volumes:
+  #     - postgres-data:/var/lib/postgresql/data
+  #   ports:
+  #     - "5432:5432"
+  #   restart: unless-stopped
+  #   networks:
+  #     - tcc-network
+
+volumes:
+  backend-data:
+  backend-logs:
+  # redis-data:
+  # postgres-data:
+
+networks:
+  tcc-network:
+    driver: bridge
