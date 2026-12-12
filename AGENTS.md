@@ -26,7 +26,7 @@ Plataforma multi-agente de trading (10 agentes) com backend FastAPI + SQLAlchemy
   7. `app/models/backtesting.py` — `Backtest.strategy` e `Backtest.optimization` ambíguos. Fix: adicionado `foreign_keys=[strategy_id]` e `primaryjoin` respectivamente.
 - 8/8 testes de `test_core.py` + `test_security.py` passam.
 - Servidores rodando: backend :8000, frontend :5173 (ambém acessíveis via IP da rede 192.168.1.x)
-- **NÃO está no GitHub ainda** — todas as 7 correções + AGENTS.md estão locais, sem commit nem push. Último commit remoto: `7b3f4ad` (build APK Android).
+- **No GitHub ✅** — commit `c414346` com as 7 correções + AGENTS.md + .gitignore, pushed para origin/main.
 
 ## Decisões
 - Stub temporários criados em backend/stubs para numba/psutil (removidos após uso) para permitir execução dos testes neste ambiente.
