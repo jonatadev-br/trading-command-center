@@ -1,6 +1,7 @@
 """Centralized risk management engine."""
 
 import asyncio
+import uuid
 from datetime import datetime, timezone, date
 from decimal import Decimal
 from typing import Dict, List, Optional, Any, Tuple
@@ -40,6 +41,32 @@ class RiskEngine:
         self._task: Optional[asyncio.Task] = None
         self.kill_switch_active = False
         self.risk_cache: Dict[str, Any] = {}
+        self.circuit_breaker_count: int = 0
+        self.circuit_breaker_threshold: int = 5
+        self.circuit_breaker_reset_time: Optional[datetime] = None
+        self.circuit_breaker_lockout_minutes: int = 15
+        self.rejection_history: List[Dict[str, Any]] = []
+        self.max_rejection_history: int = 100
+
+    async def start(self):
+        """Start risk engine."""
+        if self._running:
+            return
+        self._running = True
+        self._task = asyncio.create_task(self._run_loop())
+        await self._load_kill_switch()
+
+    async def stop(self):
+        """Stop risk engine."""
+        if not self._running:
+            return
+        self._running = False
+        if self._task:
+            self._task.cancel()
+            try:
+                await self._task
+            except asyncio.CancelledError:
+                pass
 
     async def start(self):
         """Start risk engine."""
@@ -68,16 +95,52 @@ class RiskEngine:
                 start = datetime.now(timezone.utc)
 
                 try:
+                    # Check circuit breaker before running risk checks
+                    if self._is_circuit_breaker_active():
+                        await asyncio.sleep(60)
+                        continue
+
                     await self._check_all_accounts()
                     await self._check_kill_switch()
                     await self._update_portfolio_snapshots()
+
+                    # Reset circuit breaker counter on successful cycle
+                    if self.circuit_breaker_count > 0:
+                        self.circuit_breaker_count = max(0, self.circuit_breaker_count - 1)
+
                 except Exception as e:
                     print(f"Risk engine error: {e}")
+                    self.circuit_breaker_count += 1
+                    if self.circuit_breaker_count >= self.circuit_breaker_threshold:
+                        self.circuit_breaker_reset_time = datetime.now(timezone.utc) + timedelta(minutes=self.circuit_breaker_lockout_minutes)
+                        await self._log_circuit_breaker_activated()
 
                 elapsed = (datetime.now(timezone.utc) - start).total_seconds()
                 await asyncio.sleep(max(0, 60 - elapsed))  # Run every minute
         except asyncio.CancelledError:
             pass
+
+    def _is_circuit_breaker_active(self) -> bool:
+        """Check if circuit breaker is currently active (lockout period)."""
+        if self.circuit_breaker_count < self.circuit_breaker_threshold:
+            return False
+        if self.circuit_breaker_reset_time is None:
+            return False
+        if datetime.now(timezone.utc) >= self.circuit_breaker_reset_time:
+            # Lockout period expired, reset counter
+            self.circuit_breaker_count = 0
+            self.circuit_breaker_reset_time = None
+            return False
+        return True
+
+    async def _log_circuit_breaker_activated(self):
+        """Log circuit breaker activation."""
+        async with get_db_session() as session:
+            await self._log_warning(
+                None, None,
+                f"CIRCUIT BREAKER ACTIVATED: {self.circuit_breaker_count} consecutive errors. "
+                f"Risk engine locked out for {self.circuit_breaker_lockout_minutes} minutes."
+            )
 
     async def _load_kill_switch(self):
         """Load kill switch status from database."""
@@ -136,6 +199,18 @@ class RiskEngine:
                 })
 
                 if not passed:
+                    rejection_record = {
+                        "timestamp": datetime.now(timezone.utc).isoformat(),
+                        "signal_id": signal.id,
+                        "symbol": signal.symbol,
+                        "rule": rule.name,
+                        "action": rule.violation_action.value,
+                        "details": check_details,
+                    }
+                    self.rejection_history.append(rejection_record)
+                    if len(self.rejection_history) > self.max_rejection_history:
+                        self.rejection_history.pop(0)
+
                     details["rejections"].append({
                         "rule": rule.name,
                         "action": rule.violation_action.value,
@@ -877,6 +952,50 @@ class RiskEngine:
                 success=True,
             )
             session.add(audit)
+
+    async def reset_kill_switch(self, reset_by: str = "manual"):
+        """Reset kill switch after manual review."""
+        async with get_db_session() as session:
+            result = await session.execute(
+                select(KillSwitch).where(KillSwitch.name == "main")
+            )
+            ks = result.scalar_one_or_none()
+            if ks:
+                ks.status = KillSwitchStatus.INACTIVE
+                ks.reset_at = datetime.now(timezone.utc)
+                ks.reset_by = reset_by
+                await session.commit()
+        self.kill_switch_active = False
+        self.circuit_breaker_count = 0
+        self.circuit_breaker_reset_time = None
+        await self._log_info("Kill switch reset manually", reset_by=reset_by)
+
+    async def _log_info(self, message: str, **kwargs):
+        """Log info message."""
+        async with get_db_session() as session:
+            audit = AuditLog(
+                event_type=AuditEventType.SYSTEM_START.value,
+                event_id=str(uuid.uuid4()),
+                actor_type="risk_engine",
+                actor_id="risk_manager",
+                action="info",
+                description=message,
+                success=True,
+                metadata=kwargs,
+            )
+            session.add(audit)
+
+    def get_risk_status(self) -> Dict[str, Any]:
+        """Get current risk engine status."""
+        return {
+            "kill_switch_active": self.kill_switch_active,
+            "circuit_breaker_active": self._is_circuit_breaker_active(),
+            "circuit_breaker_count": self.circuit_breaker_count,
+            "circuit_breaker_threshold": self.circuit_breaker_threshold,
+            "circuit_breaker_reset_time": self.circuit_breaker_reset_time.isoformat() if self.circuit_breaker_reset_time else None,
+            "recent_rejections": self.rejection_history[-10:] if self.rejection_history else [],
+            "total_rejections": len(self.rejection_history),
+        }
 
 
 # Global risk engine

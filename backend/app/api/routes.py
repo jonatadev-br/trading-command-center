@@ -848,20 +848,16 @@ async def activate_kill_switch(reason: str):
 
 
 @router.post("/risk/kill-switch/reset")
-async def reset_kill_switch():
+async def reset_kill_switch(reset_by: str = "manual"):
     """Reset kill switch (manual)."""
-    async with get_db_session() as session:
-        result = await session.execute(
-            select(KillSwitch).where(KillSwitch.status == KillSwitchStatus.ACTIVE)
-        )
-        ks = result.scalar_one_or_none()
-        if ks:
-            ks.status = KillSwitchStatus.INACTIVE
-            ks.reset_at = datetime.now(timezone.utc)
-            ks.reset_by = "manual"
-            await session.commit()
-    risk_engine.kill_switch_active = False
-        return {"success": True, "message": "Kill switch reset"}
+    await risk_engine.reset_kill_switch(reset_by)
+    return {"success": True, "message": "Kill switch reset"}
+
+
+@router.get("/risk/status")
+async def get_risk_status():
+    """Get risk engine status including kill switch and circuit breaker."""
+    return risk_engine.get_risk_status()
 
 
 # ==================== MT5 Routes ====================
@@ -1187,6 +1183,76 @@ async def mt5_history_orders(
     
     orders = connector.get_history_orders(start_date, end_date)
     return {"orders": orders, "count": len(orders)}
+
+
+# ==================== Binance Live Trading Routes ====================
+
+@router.post("/binance/initialize")
+async def binance_initialize():
+    """Initialize Binance live trading connection."""
+    from app.agents.live_execution import LiveExecutionAgent
+    from app.agents.base import agent_manager
+
+    # Find the live execution agent
+    live_agent = None
+    for agent in agent_manager.get_all_agents():
+        if isinstance(agent, LiveExecutionAgent):
+            live_agent = agent
+            break
+
+    if not live_agent:
+        raise HTTPException(status_code=404, detail="Live execution agent not found")
+
+    if not live_agent.config.get("binance_api_key") or not live_agent.config.get("binance_api_secret"):
+        raise HTTPException(status_code=400, detail="Binance API credentials not configured")
+
+    try:
+        await live_agent.start()
+        return {"success": True, "message": "Binance live execution agent started", "testnet": live_agent.config.get("testnet", True)}
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Failed to initialize Binance: {str(e)}")
+
+
+@router.post("/binance/shutdown")
+async def binance_shutdown():
+    """Stop Binance live trading."""
+    from app.agents.live_execution import LiveExecutionAgent
+    from app.agents.base import agent_manager
+
+    live_agent = None
+    for agent in agent_manager.get_all_agents():
+        if isinstance(agent, LiveExecutionAgent):
+            live_agent = agent
+            break
+
+    if not live_agent:
+        raise HTTPException(status_code=404, detail="Live execution agent not found")
+
+    await live_agent.stop()
+    return {"success": True, "message": "Binance live execution agent stopped"}
+
+
+@router.get("/binance/status")
+async def binance_status():
+    """Get Binance live trading status."""
+    from app.agents.live_execution import LiveExecutionAgent
+    from app.agents.base import agent_manager
+
+    live_agent = None
+    for agent in agent_manager.get_all_agents():
+        if isinstance(agent, LiveExecutionAgent):
+            live_agent = agent
+            break
+
+    if not live_agent:
+        return {"configured": False, "running": False, "testnet": True}
+
+    return {
+        "configured": bool(live_agent.config.get("binance_api_key")),
+        "running": live_agent._running,
+        "testnet": live_agent.config.get("testnet", True),
+        "symbols": live_agent.config.get("symbols", []),
+    }
 
 
 # ==================== Dashboard Routes ====================

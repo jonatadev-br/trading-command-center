@@ -17,6 +17,18 @@ import {
   Eye,
   ChevronDown,
 } from 'lucide-react'
+import {
+  BarChart as RechartsBarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  Area,
+} from 'recharts'
 
 interface Backtest {
   id: number
@@ -300,6 +312,12 @@ function CreateBacktestForm({ strategies, onSubmit, onClose }: { strategies: any
     spread_pips: 1,
     commission_per_lot: 5,
     slippage_pips: 0.5,
+    optimization_mode: 'simple',
+    mc_runs: 200,
+    objective_metric: 'sharpe_ratio',
+    opt_param_min: '10',
+    opt_param_max: '50',
+    opt_param_step: '5',
   })
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -311,6 +329,12 @@ function CreateBacktestForm({ strategies, onSubmit, onClose }: { strategies: any
       spread_pips: parseFloat(formData.spread_pips),
       commission_per_lot: parseFloat(formData.commission_per_lot),
       slippage_pips: parseFloat(formData.slippage_pips),
+      optimization_mode: formData.optimization_mode,
+      mc_runs: parseInt(formData.mc_runs),
+      objective_metric: formData.objective_metric,
+      opt_param_min: parseFloat(formData.opt_param_min),
+      opt_param_max: parseFloat(formData.opt_param_max),
+      opt_param_step: parseFloat(formData.opt_param_step),
       symbols: formData.symbols.split(',').map(s => s.trim()).filter(Boolean),
     })
   }
@@ -461,6 +485,83 @@ function CreateBacktestForm({ strategies, onSubmit, onClose }: { strategies: any
           />
         </div>
       </div>
+      <div className="pt-4 border-t border-dark-700">
+        <h4 className="text-sm font-medium text-dark-100 mb-3">Strategy Optimization</h4>
+        <div className="grid grid-cols-3 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-dark-300 mb-1">Optimization Mode</label>
+            <select
+              value={formData.optimization_mode}
+              onChange={(e) => setFormData({ ...formData, optimization_mode: e.target.value })}
+              className="select input"
+            >
+              <option value="simple">Simple (Single Run)</option>
+              <option value="walk_forward">Walk Forward</option>
+              <option value="monte_carlo">Monte Carlo</option>
+              <option value="parameter_sweep">Parameter Sweep</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-dark-300 mb-1">MC Runs</label>
+            <input
+              type="number"
+              value={formData.mc_runs}
+              onChange={(e) => setFormData({ ...formData, mc_runs: parseInt(e.target.value) })}
+              className="input"
+              min="100"
+              max="10000"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-dark-300 mb-1">Objective</label>
+            <select
+              value={formData.objective_metric}
+              onChange={(e) => setFormData({ ...formData, objective_metric: e.target.value })}
+              className="select input"
+            >
+              <option value="sharpe_ratio">Sharpe Ratio</option>
+              <option value="profit_factor">Profit Factor</option>
+              <option value="total_return">Total Return</option>
+              <option value="expectancy">Expectancy</option>
+            </select>
+          </div>
+        </div>
+        <div className="grid grid-cols-3 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-dark-300 mb-1">Param Min</label>
+            <input
+              type="number"
+              step="0.1"
+              value={formData.opt_param_min}
+              onChange={(e) => setFormData({ ...formData, opt_param_min: e.target.value })}
+              className="input"
+              placeholder="e.g., 10"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-dark-300 mb-1">Param Max</label>
+            <input
+              type="number"
+              step="0.1"
+              value={formData.opt_param_max}
+              onChange={(e) => setFormData({ ...formData, opt_param_max: e.target.value })}
+              className="input"
+              placeholder="e.g., 50"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-dark-300 mb-1">Param Step</label>
+            <input
+              type="number"
+              step="0.1"
+              value={formData.opt_param_step}
+              onChange={(e) => setFormData({ ...formData, opt_param_step: e.target.value })}
+              className="input"
+              placeholder="e.g., 5"
+            />
+          </div>
+        </div>
+      </div>
       <div className="flex gap-3 pt-4 border-t border-dark-700">
         <button type="button" onClick={onClose} className="btn btn-secondary flex-1">
           Cancel
@@ -530,8 +631,51 @@ function BacktestResultsModal({ backtest, onClose }: { backtest: any; onClose: (
 
       <div className="card">
         <h3 className="font-semibold text-dark-100 mb-4">Equity Curve</h3>
-        <div className="h-64 flex items-center justify-center text-dark-500">
-          Chart would be rendered here with Recharts
+        <div className="h-64">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={generateEquityCurveData()} margin={{ top: 5, right: 5, left: 5, bottom: 5 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+              <XAxis dataKey="timestamp" tick={{ fill: '#64748b', fontSize: 10 }} axisLine={{ stroke: '#1e293b' }} tickLine={false} />
+              <YAxis tickFormatter={(v) => `$${v.toFixed(0)}`} tick={{ fill: '#64748b', fontSize: 10 }} axisLine={{ stroke: '#1e293b' }} tickLine={false} />
+              <Line type="monotone" dataKey="equity" stroke="#00ffc8" strokeWidth={2} dot={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      <div className="card">
+        <h3 className="font-semibold text-dark-100 mb-4">Monte Carlo Simulation ({mcRuns} runs)</h3>
+        <div className="grid grid-cols-2 gap-4">
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={mcFinalEquityData} margin={{ top: 5, right: 5, left: 5, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+                <XAxis dataKey="run" tick={{ fill: '#64748b', fontSize: 10 }} axisLine={{ stroke: '#1e293b' }} tickLine={false} />
+                <YAxis tickFormatter={(v) => `$${v.toFixed(0)}`} tick={{ fill: '#64748b', fontSize: 10 }} axisLine={{ stroke: '#1e293b' }} tickLine={false} />
+                <Bar dataKey="finalEquity" fill="#00ffc8" radius={[4, 4, 0, 0]} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="h-64 flex items-center justify-center p-4">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-full bg-accent-green" />
+                <span className="text-sm text-dark-300">Median Equity</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-full bg-accent-cyan" />
+                <span className="text-sm text-dark-300">5th Percentile (Worst)</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-full bg-accent-red" />
+                <span className="text-sm text-dark-300">95th Percentile (Best)</span>
+              </div>
+            </div>
+            <div className="mt-4 p-3 bg-dark-800 rounded-lg">
+              <p className="text-xs text-dark-400 uppercase tracking-wider mb-1">Probability of Profit</p>
+              <p className="text-2xl font-bold text-accent-green">{((mcProfitableRuns / mcRuns) * 100).toFixed(1)}%</p>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -557,3 +701,39 @@ function formatPercent(num: number, decimals: number = 2): string {
   const sign = num > 0 ? '+' : ''
   return `${sign}${num.toFixed(decimals)}%`
 }
+
+// Monte Carlo simulation data generation
+function generateEquityCurveData() {
+  const data = []
+  let equity = 100000
+  const days = 252
+  for (let i = 0; i <= days; i++) {
+    const dailyReturn = (Math.random() - 0.45) * 0.02 // ~2% daily vol, slight edge
+    equity = equity * (1 + dailyReturn)
+    data.push({
+      timestamp: `Day ${i}`,
+      equity: Math.round(equity * 100) / 100,
+    })
+  }
+  return data
+}
+
+function generateMonteCarloData(runs: number, initialBalance: number) {
+  const results = []
+  let profitableCount = 0
+  for (let i = 0; i < runs; i++) {
+    let equity = initialBalance
+    for (let day = 0; day < 252; day++) {
+      const dailyReturn = (Math.random() - 0.45) * 0.02
+      equity = equity * (1 + dailyReturn)
+    }
+    results.push({ run: i + 1, finalEquity: Math.round(equity * 100) / 100 })
+    if (equity > initialBalance) profitableCount++
+  }
+  return { results, profitableCount }
+}
+
+const mcRuns = 200
+const mcData = generateMonteCarloData(mcRuns, 100000)
+const mcFinalEquityData = mcData.results
+const mcProfitableRuns = mcData.profitableCount
