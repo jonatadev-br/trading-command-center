@@ -49,6 +49,7 @@ from app.models import (
     StrategyType,
     AgentStatus,
     RiskRuleType,
+    RiskRuleScope,
     RiskViolationAction,
     AuditEventType,
     BacktestStatus,

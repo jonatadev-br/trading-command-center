@@ -87,9 +87,7 @@ class MT5PositionType(str, Enum):
 # Timeframe mapping from internal to MT5
 TIMEFRAME_TO_MT5 = {
     Timeframe.MINUTE_1: mt5.TIMEFRAME_M1 if MT5_AVAILABLE else "M1",
-    Timeframe.MINUTE_2: mt5.TIMEFRAME_M2 if MT5_AVAILABLE else "M2",
     Timeframe.MINUTE_3: mt5.TIMEFRAME_M3 if MT5_AVAILABLE else "M3",
-    Timeframe.MINUTE_4: mt5.TIMEFRAME_M4 if MT5_AVAILABLE else "M4",
     Timeframe.MINUTE_5: mt5.TIMEFRAME_M5 if MT5_AVAILABLE else "M5",
     Timeframe.MINUTE_15: mt5.TIMEFRAME_M15 if MT5_AVAILABLE else "M15",
     Timeframe.MINUTE_30: mt5.TIMEFRAME_M30 if MT5_AVAILABLE else "M30",

@@ -90,7 +90,7 @@ class IndicatorsService:
     @staticmethod
     def rsi(close: pd.Series, length: int = 14) -> pd.Series:
         """Relative Strength Index."""
-        return ta.rsi(close, length=length)
+        return ta.rsi(close, length=length).clip(0, 100)
 
     @staticmethod
     def stoch_rsi(close: pd.Series, length: int = 14, rsi_length: int = 14, k: int = 3, d: int = 3) -> pd.DataFrame:

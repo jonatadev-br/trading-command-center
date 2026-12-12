@@ -194,10 +194,10 @@ class Backtest(Base):
     duration_seconds: Mapped[Optional[float]] = mapped_column(nullable=True)
 
     # Relationships
-    strategy: Mapped["Strategy"] = relationship("Strategy", back_populates="backtest")
+    strategy: Mapped["Strategy"] = relationship("Strategy", foreign_keys=[strategy_id])
     trades: Mapped[List["BacktestTrade"]] = relationship("BacktestTrade", back_populates="backtest", lazy="dynamic")
     equity_curve: Mapped[List["BacktestEquityPoint"]] = relationship("BacktestEquityPoint", back_populates="backtest", lazy="dynamic")
-    optimization: Mapped[Optional["OptimizationRun"]] = relationship("OptimizationRun", back_populates="backtest", uselist=False)
+    optimization: Mapped[Optional["OptimizationRun"]] = relationship("OptimizationRun", uselist=False, primaryjoin="OptimizationRun.backtest_id == Backtest.id")
 
     __table_args__ = (
         Index("ix_backtest_strategy_status", "strategy_id", "status"),
@@ -372,7 +372,7 @@ class OptimizationRun(Base):
     duration_seconds: Mapped[Optional[float]] = mapped_column(nullable=True)
 
     # Relationships
-    backtest: Mapped["Backtest"] = relationship("Backtest", back_populates="optimization", foreign_keys=[backtest_id])
+    backtest: Mapped["Backtest"] = relationship("Backtest", foreign_keys=[backtest_id])
     best_backtest: Mapped[Optional["Backtest"]] = relationship("Backtest", foreign_keys=[best_backtest_id])
 
     def __repr__(self) -> str:

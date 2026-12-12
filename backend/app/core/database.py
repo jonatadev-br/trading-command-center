@@ -62,6 +62,7 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
             await session.close()
 
 
+@asynccontextmanager
 async def get_db_session() -> AsyncSession:
     """Get database session for dependency injection."""
     async with AsyncSessionLocal() as session:

@@ -471,7 +471,7 @@ class Strategy(Base):
 
     # Relationships
     parent: Mapped[Optional["Strategy"]] = relationship("Strategy", remote_side=[id], backref="children")
-    backtest: Mapped[Optional["Backtest"]] = relationship("Backtest", back_populates="strategy")
+    backtest: Mapped[Optional["Backtest"]] = relationship("Backtest", foreign_keys=[backtest_id])
     signals: Mapped[List["Signal"]] = relationship("Signal", back_populates="strategy", lazy="dynamic")
     agent_configs: Mapped[List["AgentStrategyConfig"]] = relationship("AgentStrategyConfig", back_populates="strategy", lazy="dynamic")
 
@@ -534,6 +534,8 @@ class Signal(Base):
 
     # Relationships
     strategy: Mapped[Optional["Strategy"]] = relationship("Strategy", back_populates="signals")
+    agent: Mapped[Optional["Agent"]] = relationship("Agent", back_populates="signals", foreign_keys=[agent_id])
+    validator: Mapped[Optional["Agent"]] = relationship("Agent", back_populates="validated_signals", foreign_keys=[validated_by])
     instrument: Mapped["Instrument"] = relationship("Instrument", lazy="joined")
 
     __table_args__ = (
