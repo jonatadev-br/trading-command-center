@@ -1,0 +1,67 @@
+name: Build Trading Command Center APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Configure Android SDK
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          cat local.properties
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+
+      - name: Generate Gradle Wrapper
+        run: gradle wrapper --gradle-version 8.9
+
+      - name: Build Debug APK
+        run: ./gradlew :app:assembleDebug --no-daemon --no-build-cache --stacktrace
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: trading-command-center-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/heads/main')
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Trading Command Center APK v${{ github.run_number }}
+          body: |
+            Trading Command Center - Android APK
+            
+            Download and install this APK on your Android device to trade on the go.
+            
+            **Setup:**
+            1. Install the APK on your Android device
+            2. Open the app - it will connect to your Trading Command Center backend
+            3. Make sure your backend is running at the configured URL
+            
+            **Default URL:** http://192.168.1.8:8000
+            Change this in the app settings if your server runs on a different IP.
+          files: app/build/outputs/apk/debug/app-debug.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

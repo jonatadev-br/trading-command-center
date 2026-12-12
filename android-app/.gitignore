@@ -1,0 +1,28 @@
+# Built application files
+*.apk
+*.aab
+
+# Gradle files
+.gradle/
+build/
+
+# Local configuration file (sensitive data)
+local.properties
+
+# Android Studio/Gradle folders
+.idea/
+*.iml
+
+# Keystore files
+*.jks
+*.keystore
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Firebase
+google-services.json
